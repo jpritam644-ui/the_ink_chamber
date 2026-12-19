@@ -1,0 +1,6 @@
+{
+  "name": "The Ink Chamber",
+  "description": "A Library of Your Own — personal digital library, reading tracker, and literary journal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
