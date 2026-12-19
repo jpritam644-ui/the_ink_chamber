@@ -91,6 +91,23 @@ const bookSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    readerSource: {
+      type: new mongoose.Schema(
+        {
+          provider: { type: String, default: '', trim: true, maxlength: 40 },
+          identifier: { type: String, default: '', trim: true, maxlength: 140 },
+          filename: { type: String, default: '', trim: true, maxlength: 220 },
+          textFilename: { type: String, default: '', trim: true, maxlength: 220 },
+          title: { type: String, default: '', trim: true, maxlength: 220 },
+          totalPdfPages: { type: Number, default: null, min: 1, max: 50000 },
+          lastPdfPage: { type: Number, default: null, min: 1, max: 50000 },
+          lastMode: { type: String, enum: ['pdf', 'text'], default: 'pdf' },
+          lastReadAt: { type: Date, default: null },
+        },
+        { _id: false }
+      ),
+      default: null,
+    },
   },
   {
     timestamps: true,

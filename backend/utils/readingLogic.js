@@ -299,6 +299,64 @@ export function validateBookPayload(payload, { isPartial = false } = {}) {
     }
   }
 
+  if (payload.readerSource !== undefined) {
+    if (payload.readerSource === null) {
+      sanitized.readerSource = null;
+    } else if (!isPlainObject(payload.readerSource)) {
+      errors.push('Reader source must be an object.');
+    } else {
+      const rs = payload.readerSource;
+      const provider = typeof rs.provider === 'string' ? rs.provider.trim().slice(0, 40) : '';
+      const allowedProviders = ['', 'internet-archive', 'local-pdf'];
+      if (!allowedProviders.includes(provider)) {
+        errors.push('Invalid reader source provider.');
+      } else {
+        const identifier = typeof rs.identifier === 'string' ? rs.identifier.trim().slice(0, 140) : '';
+        const filename = typeof rs.filename === 'string' ? rs.filename.trim().slice(0, 220) : '';
+        const textFilename = typeof rs.textFilename === 'string' ? rs.textFilename.trim().slice(0, 220) : '';
+        const title = typeof rs.title === 'string' ? rs.title.trim().slice(0, 220) : '';
+        const safeId = !identifier || /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,139}$/.test(identifier) && !identifier.includes('..');
+        const safeFile = !filename || (!filename.includes('/') && !filename.includes('\\') && !filename.includes('..'));
+        const safeText = !textFilename || (!textFilename.includes('/') && !textFilename.includes('\\') && !textFilename.includes('..'));
+
+        if (!safeId || !safeFile || !safeText) {
+          errors.push('Reader source contains an invalid identifier or filename.');
+        } else {
+          const totalPdfPages =
+            rs.totalPdfPages !== undefined && rs.totalPdfPages !== null && rs.totalPdfPages !== ''
+              ? Number(rs.totalPdfPages)
+              : null;
+          const lastPdfPage =
+            rs.lastPdfPage !== undefined && rs.lastPdfPage !== null && rs.lastPdfPage !== ''
+              ? Number(rs.lastPdfPage)
+              : null;
+          const lastMode = rs.lastMode === 'text' ? 'text' : 'pdf';
+          let lastReadAt = null;
+          if (rs.lastReadAt) {
+            const dt = new Date(rs.lastReadAt);
+            if (!Number.isNaN(dt.getTime())) lastReadAt = dt.toISOString();
+          }
+
+          sanitized.readerSource = {
+            provider,
+            identifier,
+            filename,
+            textFilename,
+            title,
+            totalPdfPages: Number.isInteger(totalPdfPages) && totalPdfPages >= 1 && totalPdfPages <= 50000
+              ? totalPdfPages
+              : null,
+            lastPdfPage: Number.isInteger(lastPdfPage) && lastPdfPage >= 1 && lastPdfPage <= 50000
+              ? lastPdfPage
+              : null,
+            lastMode,
+            lastReadAt,
+          };
+        }
+      }
+    }
+  }
+
   return {
     valid: errors.length === 0,
     errors,

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Pencil, Plus, Trash2, TrendingUp } from 'lucide-react';
+import { BookOpen, Pencil, Plus, Trash2, TrendingUp } from 'lucide-react';
 import BookCover from './BookCover';
 import StarRating from './StarRating';
 import { calculateProgress, getStatusAccent } from '../utils/bookHelpers';
@@ -71,6 +71,15 @@ export default function BookCard({ book, onEdit, onDelete, onProgress, onQuickPr
 
       <div className="d-flex align-items-center justify-content-between gap-2 mt-auto pt-3">
         <div className="d-flex align-items-center gap-1 flex-wrap">
+          <Link
+            to={`/read/${book._id}`}
+            className="btn-gold py-1 px-2 text-decoration-none"
+            style={{ fontSize: '0.78rem' }}
+            aria-label={`Read ${book.title}`}
+          >
+            <BookOpen size={13} />
+            Read
+          </Link>
           <button
             type="button"
             className="btn-chamber-ghost py-1 px-2"

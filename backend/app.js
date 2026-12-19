@@ -6,6 +6,7 @@ import journalRoutes from './routes/journalRoutes.js';
 import goalRoutes from './routes/goalRoutes.js';
 import statsRoutes from './routes/statsRoutes.js';
 import exploreRoutes from './routes/exploreRoutes.js';
+import readerRoutes from './routes/readerRoutes.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 
 export function createApiApp() {
@@ -39,6 +40,7 @@ export function createApiApp() {
   app.use('/api/goals', goalRoutes);
   app.use('/api/stats', statsRoutes);
   app.use('/api/explore', exploreRoutes);
+  app.use('/api/reader', readerRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -308,3 +308,60 @@ test('Explore Online API exposes genre list, validates parameters, and keeps Goo
   assert.ok(Array.isArray(booksRes.body.books));
 });
 
+test('Reader API validates identifiers/filenames and persists readerSource + reading progress', async () => {
+  const emptySearch = await apiFetch('/api/reader/search');
+  assert.equal(emptySearch.status, 400);
+  assert.equal(emptySearch.body.code, 'EMPTY_QUERY');
+
+  const badStream = await apiFetch('/api/reader/stream/bad..id/book.pdf');
+  assert.equal(badStream.status, 400);
+
+  const badExt = await apiFetch('/api/reader/stream/valid_id_123/malware.exe');
+  assert.equal(badExt.status, 400);
+
+  const badItem = await apiFetch('/api/reader/item/x');
+  assert.equal(badItem.status, 404);
+
+  const created = await apiFetch('/api/books', {
+    method: 'POST',
+    body: JSON.stringify({
+      title: 'Meditation Test Volume',
+      author: 'Marcus Aurelius',
+      genre: 'Philosophy',
+      totalPages: 200,
+      currentPage: 0,
+      status: 'Want to Read',
+    }),
+  });
+  assert.equal(created.status, 201);
+  const bookId = created.body.book._id;
+
+  const updated = await apiFetch(`/api/books/${bookId}`, {
+    method: 'PUT',
+    body: JSON.stringify({
+      currentPage: 40,
+      readerSource: {
+        provider: 'internet-archive',
+        identifier: 'meditations_test_1900',
+        filename: 'meditations.pdf',
+        textFilename: 'meditations_djvu.txt',
+        title: 'Meditations (1900)',
+        totalPdfPages: 200,
+        lastPdfPage: 40,
+        lastMode: 'pdf',
+        lastReadAt: new Date().toISOString(),
+      },
+    }),
+  });
+  assert.equal(updated.status, 200);
+  assert.equal(updated.body.book.status, 'Currently Reading');
+  assert.equal(updated.body.book.currentPage, 40);
+  assert.equal(updated.body.book.readerSource.lastPdfPage, 40);
+  assert.equal(updated.body.book.readerSource.identifier, 'meditations_test_1900');
+
+  // Cleanup
+  const del = await apiFetch(`/api/books/${bookId}`, { method: 'DELETE' });
+  assert.equal(del.status, 200);
+});
+
+

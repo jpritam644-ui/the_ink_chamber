@@ -72,4 +72,35 @@ export const exploreService = {
   getWorkDetail: (workId) => api.get(`/explore/work/${encodeURIComponent(workId)}`).then((r) => r.data),
 };
 
+export const readerService = {
+  searchPdfs: ({ title = '', author = '', limit = 6 }) =>
+    api
+      .get('/reader/search', {
+        params: {
+          ...(title ? { title } : {}),
+          ...(author ? { author } : {}),
+          limit,
+        },
+        timeout: 25000,
+      })
+      .then((r) => r.data),
+  getFreeCatalog: ({ genre = '', page = 1, limit = 12 } = {}) =>
+    api
+      .get('/reader/catalog', {
+        params: { ...(genre ? { genre } : {}), page, limit },
+        timeout: 20000,
+      })
+      .then((r) => r.data),
+  getItem: (identifier) =>
+    api.get(`/reader/item/${encodeURIComponent(identifier)}`, { timeout: 15000 }).then((r) => r.data),
+  getText: (identifier, filename) =>
+    api
+      .get(`/reader/text/${encodeURIComponent(identifier)}/${encodeURIComponent(filename)}`, {
+        timeout: 25000,
+      })
+      .then((r) => r.data),
+  buildStreamUrl: (identifier, filename) =>
+    `/api/reader/stream/${encodeURIComponent(identifier)}/${encodeURIComponent(filename)}`,
+};
+
 export default api;

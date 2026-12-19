@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   BookOpen,
@@ -48,6 +48,7 @@ function normalizeKey(value = '') {
 export default function ExplorePage() {
   const { books, createBook, setGlobalSearch } = useLibrary();
   const { showToast } = useToast();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const paramQ = searchParams.get('q') || '';
@@ -327,6 +328,42 @@ export default function ExplorePage() {
       });
     } catch (err) {
       showToast(extractErrorMessage(err, 'Unable to add book to catalog.'), 'error');
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
+  async function handleReadOnline(item) {
+    if (busyKey) return;
+    const existing = findExistingBook(item);
+    if (existing) {
+      navigate(`/read/${existing._id}`);
+      return;
+    }
+
+    const key = `read-${item.workId || item.title}`;
+    setBusyKey(key);
+    try {
+      const enriched = await enrichWithDetails(item);
+      const created = await createBook({
+        title: enriched.title,
+        author: enriched.author,
+        description: enriched.description || '',
+        isbn: enriched.isbn || '',
+        genre: enriched.genre || 'Classics',
+        publisher: enriched.publisher || '',
+        publicationYear: enriched.publicationYear || null,
+        totalPages: enriched.pageCount && enriched.pageCount > 0 ? enriched.pageCount : 200,
+        currentPage: 0,
+        coverImage: enriched.coverImage || '',
+        rating: 0,
+        status: 'Currently Reading',
+      });
+      if (created?._id) {
+        navigate(`/read/${created._id}`);
+      }
+    } catch (err) {
+      showToast(extractErrorMessage(err, 'Unable to open this book in the reader.'), 'error');
     } finally {
       setBusyKey(null);
     }
@@ -644,6 +681,7 @@ export default function ExplorePage() {
               const existing = findExistingBook(item);
               const isAdding = busyKey === `add-${item.workId || item.title}`;
               const isLoadingDetail = busyKey === `detail-${item.workId || item.title}`;
+              const isOpeningReader = busyKey === `read-${item.workId || item.title}`;
               const authorList = (item.author || '')
                 .split(',')
                 .map((a) => a.trim())
@@ -736,14 +774,24 @@ export default function ExplorePage() {
                     >
                       <div className="d-flex flex-wrap align-items-center gap-2">
                         {existing ? (
-                          <Link
-                            to={`/books/${existing._id}`}
-                            className="btn-chamber-ghost py-1 px-3"
-                            style={{ fontSize: '0.82rem' }}
-                          >
-                            <Check size={14} style={{ color: 'var(--status-success)' }} />
-                            Open in Catalog
-                          </Link>
+                          <>
+                            <Link
+                              to={`/read/${existing._id}`}
+                              className="btn-gold py-1 px-3 text-decoration-none"
+                              style={{ fontSize: '0.82rem' }}
+                            >
+                              <BookOpen size={14} />
+                              Read Book
+                            </Link>
+                            <Link
+                              to={`/books/${existing._id}`}
+                              className="btn-chamber-ghost py-1 px-3"
+                              style={{ fontSize: '0.82rem' }}
+                            >
+                              <Check size={14} style={{ color: 'var(--status-success)' }} />
+                              In Catalog
+                            </Link>
+                          </>
                         ) : (
                           <>
                             <button
@@ -751,10 +799,20 @@ export default function ExplorePage() {
                               className="btn-gold py-1 px-3"
                               style={{ fontSize: '0.82rem' }}
                               disabled={Boolean(busyKey)}
+                              onClick={() => handleReadOnline(item)}
+                            >
+                              {isOpeningReader ? <Loader2 size={14} className="spin" /> : <BookOpen size={14} />}
+                              {isOpeningReader ? 'Opening...' : 'Read Free'}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-chamber-ghost py-1 px-3"
+                              style={{ fontSize: '0.82rem' }}
+                              disabled={Boolean(busyKey)}
                               onClick={() => handleQuickAdd(item)}
                             >
                               {isAdding ? <Loader2 size={14} className="spin" /> : <BookPlus size={14} />}
-                              {isAdding ? 'Adding...' : 'Add to Catalog'}
+                              {isAdding ? 'Adding...' : 'Add'}
                             </button>
                             <button
                               type="button"
@@ -764,7 +822,7 @@ export default function ExplorePage() {
                               onClick={() => handleOpenDetailsModal(item)}
                             >
                               {isLoadingDetail ? <Loader2 size={13} className="spin" /> : <Pencil size={13} />}
-                              {isLoadingDetail ? 'Loading...' : 'Details & Add'}
+                              {isLoadingDetail ? 'Loading...' : 'Details'}
                             </button>
                           </>
                         )}

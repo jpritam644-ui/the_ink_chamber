@@ -359,6 +359,14 @@ export default function DashboardPage() {
                       </div>
 
                       <div className="d-flex flex-wrap gap-2">
+                        <Link
+                          to={`/read/${book._id}`}
+                          className="btn-gold py-1 px-2 text-decoration-none"
+                          style={{ fontSize: '0.78rem' }}
+                        >
+                          <BookOpen size={13} />
+                          Read
+                        </Link>
                         <button
                           type="button"
                           className="btn-chamber-ghost py-1 px-2"

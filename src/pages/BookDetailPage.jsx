@@ -184,7 +184,11 @@ export default function BookDetailPage() {
           <ArrowLeft size={15} />
           Back to Library
         </Link>
-        <div className="d-flex gap-2">
+        <div className="d-flex flex-wrap gap-2">
+          <Link to={`/read/${book._id}`} className="btn-gold">
+            <BookOpen size={15} />
+            {book.readerSource?.lastPdfPage > 1 || book.currentPage > 0 ? 'Continue Reading' : 'Read Book'}
+          </Link>
           <button type="button" className="btn-chamber-ghost" onClick={() => setEditOpen(true)}>
             <Pencil size={15} />
             Edit Volume

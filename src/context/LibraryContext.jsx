@@ -141,12 +141,12 @@ export function LibraryProvider({ children }) {
     return res.book;
   }, [refreshAll, showToast]);
 
-  const updateBook = useCallback(async (id, payload) => {
+  const updateBook = useCallback(async (id, payload, { silent = false } = {}) => {
     const res = await bookService.update(id, payload);
     if (res.autoCompleted) {
       triggerCompletionConfetti();
       showToast(`Congratulations — "${res.book.title}" marked as Completed.`);
-    } else {
+    } else if (!silent) {
       showToast(`Updated "${res.book.title}".`);
     }
     await refreshAll({ silent: true });
