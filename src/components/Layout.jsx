@@ -28,6 +28,7 @@ import { useToast } from '../context/ToastContext';
 import { SEARCH_GENRE_PREFERENCES } from '../utils/bookHelpers';
 import BookFormModal from './BookFormModal';
 import RandomPickerModal from './RandomPickerModal';
+import SearchBarSuggestions from './SearchBarSuggestions';
 
 const NAV_PRIMARY = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -63,12 +64,14 @@ export default function Layout({ children }) {
   const navigate = useNavigate();
   const location = useLocation();
   const searchInputRef = useRef(null);
+  const searchContainerRef = useRef(null);
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [searchGenre, setSearchGenre] = useState('');
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
 
   useEffect(() => {
     if (location.pathname === '/explore') {
@@ -78,10 +81,21 @@ export default function Layout({ children }) {
   }, [location.pathname, location.search]);
 
   useEffect(() => {
+    function handleOutsideClick(e) {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target)) {
+        setSuggestionsOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
+
+  useEffect(() => {
     function handleKeyDown(e) {
       if (e.key === 'Escape') {
         setProfileMenuOpen(false);
         setMobileNavOpen(false);
+        setSuggestionsOpen(false);
       }
       if (
         e.key === '/' &&
@@ -103,23 +117,23 @@ export default function Layout({ children }) {
     const trimmed = (queryVal || '').trim();
     if (trimmed) params.set('q', trimmed);
     if (genreVal) params.set('genre', genreVal);
+    setSuggestionsOpen(false);
     navigate(params.toString() ? `/explore?${params.toString()}` : '/explore');
   }
 
   function handleSearchChange(val) {
     setGlobalSearch(val);
-    if (
-      val.trim() &&
-      !['/library', '/bookshelf', '/explore', '/currently-reading', '/want-to-read', '/completed', '/journal'].includes(
-        location.pathname
-      )
-    ) {
-      navigate('/library');
+    if (location.pathname !== '/explore') {
+      setSuggestionsOpen(true);
     }
   }
 
-  function handleSearchGenreChange(nextGenre) {
+  function handleSearchGenreChange(nextGenre, keepDropdown = false) {
     setSearchGenre(nextGenre);
+    if (keepDropdown) {
+      setSuggestionsOpen(true);
+      return;
+    }
     if (nextGenre) {
       navigateToExplore(globalSearch, nextGenre);
     } else if (location.pathname === '/explore') {
@@ -132,6 +146,7 @@ export default function Layout({ children }) {
     if (globalSearch.trim() || searchGenre) {
       navigateToExplore(globalSearch, searchGenre);
     } else {
+      setSuggestionsOpen(false);
       navigate('/explore');
     }
   }
@@ -258,8 +273,9 @@ export default function Layout({ children }) {
       <div className="chamber-main-wrap">
         <header className="chamber-topbar">
           <form
+            ref={searchContainerRef}
             onSubmit={handleSearchSubmit}
-            className="d-flex align-items-center gap-2 flex-grow-1"
+            className="position-relative d-flex align-items-center gap-2 flex-grow-1"
             style={{ maxWidth: '680px' }}
           >
             <button
@@ -286,11 +302,14 @@ export default function Layout({ children }) {
               <input
                 ref={searchInputRef}
                 type="search"
-                aria-label="Global library search"
+                aria-label="Global library and web search"
                 className="form-control chamber-input"
                 style={{ paddingLeft: '36px', paddingRight: globalSearch ? '34px' : '12px', height: '38px' }}
-                placeholder="Search titles, authors, or keywords... (/)"
+                placeholder="Search books, authors, or pick a genre... (/)"
                 value={globalSearch}
+                onFocus={() => {
+                  if (location.pathname !== '/explore') setSuggestionsOpen(true);
+                }}
                 onChange={(e) => handleSearchChange(e.target.value)}
               />
               {globalSearch && (
@@ -321,7 +340,7 @@ export default function Layout({ children }) {
               className="form-select chamber-input d-none d-md-block flex-shrink-0"
               style={{ width: '164px', height: '38px', fontSize: '0.82rem' }}
               value={searchGenre}
-              onChange={(e) => handleSearchGenreChange(e.target.value)}
+              onChange={(e) => handleSearchGenreChange(e.target.value, location.pathname !== '/explore')}
               title="Select a genre to see popular book suggestions"
             >
               <option value="">All Genres</option>
@@ -342,6 +361,16 @@ export default function Layout({ children }) {
               <Globe size={15} style={{ color: 'var(--accent-gold)' }} />
               <span className="d-none d-xl-inline">Web</span>
             </button>
+
+            {suggestionsOpen && location.pathname !== '/explore' && (
+              <SearchBarSuggestions
+                query={globalSearch}
+                selectedGenre={searchGenre}
+                onSelectGenre={(genre) => handleSearchGenreChange(genre, true)}
+                onClose={() => setSuggestionsOpen(false)}
+                onViewAll={() => navigateToExplore(globalSearch, searchGenre)}
+              />
+            )}
           </form>
 
           <div className="d-flex align-items-center gap-2 flex-shrink-0">

@@ -12,6 +12,7 @@ import {
   normalizeSearchDoc,
   normalizeSubjectWork,
   normalizeWorkDescription,
+  prioritizeAuthorMatches,
   searchOpenLibrary,
   getPopularByGenre,
   getWorkDetails,
@@ -248,3 +249,38 @@ test('fetch errors, timeouts, and HTTP 429 map to structured ExploreApiError', a
     (err) => err instanceof ExploreApiError && err.statusCode === 504 && err.code === 'EXPLORE_TIMEOUT'
   );
 });
+
+test('author search keeps relevance ranking and prioritizes true author matches', async () => {
+  const mockFetch = createMockFetch({
+    numFound: 3,
+    docs: [
+      { key: '/works/OL1W', title: 'Foreword Book', author_name: ['G. K. Chesterton'] },
+      { key: '/works/OL2W', title: 'And Then There Were None', author_name: ['Agatha Christie'] },
+      { key: '/works/OL3W', title: 'Murder on the Orient Express', author_name: ['Agatha Christie'] },
+    ],
+  });
+
+  const result = await searchOpenLibrary({
+    query: 'Agatha Christie',
+    mode: 'author',
+    sort: 'popular',
+    fetchImpl: mockFetch,
+  });
+
+  const calledUrl = new URL(mockFetch.calls[0].url);
+  assert.equal(calledUrl.searchParams.get('author'), 'Agatha Christie');
+  assert.equal(calledUrl.searchParams.get('sort'), null);
+  assert.equal(result.items[0].author, 'Agatha Christie');
+  assert.equal(result.items[1].author, 'Agatha Christie');
+  assert.equal(result.items[2].author, 'G. K. Chesterton');
+
+  const ordered = prioritizeAuthorMatches(
+    [
+      { title: 'Other', author: 'Someone Else' },
+      { title: 'Exact', author: 'Ursula K. Le Guin' },
+    ],
+    'Ursula Le Guin'
+  );
+  assert.equal(ordered[0].title, 'Exact');
+});
+

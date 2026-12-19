@@ -799,3 +799,26 @@ html.light .btn-gold {
   background: transparent;
 }
 
+.search-suggestions-popover {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 60;
+  box-shadow: var(--shadow-card);
+  border-color: var(--border-gold);
+  max-height: 72vh;
+  overflow-y: auto;
+}
+
+@media (max-width: 767.98px) {
+  .search-suggestions-popover {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    top: 66px;
+    max-height: calc(100dvh - 82px);
+  }
+}
+
+

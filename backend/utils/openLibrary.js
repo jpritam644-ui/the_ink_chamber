@@ -303,6 +303,28 @@ async function fetchJsonWithTimeout(url, fetchImpl, timeoutMs = 9000) {
   }
 }
 
+export function prioritizeAuthorMatches(items = [], authorQuery = '') {
+  const tokens = String(authorQuery || '')
+    .toLowerCase()
+    .split(/\s+/)
+    .map((t) => t.replace(/[^a-z0-9]/g, ''))
+    .filter((t) => t.length >= 2);
+  if (tokens.length === 0 || !Array.isArray(items) || items.length < 2) return items;
+
+  const scoreItem = (item) => {
+    const authorText = String(item?.author || '').toLowerCase();
+    const matchedCount = tokens.filter((tok) => authorText.includes(tok)).length;
+    if (matchedCount === tokens.length) return 2;
+    if (matchedCount > 0) return 1;
+    return 0;
+  };
+
+  return items
+    .map((item, idx) => ({ item, idx, score: scoreItem(item) }))
+    .sort((a, b) => b.score - a.score || a.idx - b.idx)
+    .map((entry) => entry.item);
+}
+
 export async function searchOpenLibrary({
   query = '',
   mode = 'all',
@@ -356,13 +378,14 @@ export async function searchOpenLibrary({
     url.searchParams.set('sort', 'new');
   } else if (safeSort === 'old') {
     url.searchParams.set('sort', 'old');
-  } else if (!safeQuery || safeMode === 'author') {
+  } else if (!safeQuery) {
     url.searchParams.set('sort', 'editions');
   }
 
   const data = await fetchJsonWithTimeout(url.toString(), fetchImpl, timeoutMs);
   const rawDocs = Array.isArray(data?.docs) ? data.docs : [];
-  const items = rawDocs.map((doc) => normalizeSearchDoc(doc, safeGenre && safeGenre !== 'All' ? safeGenre : ''));
+  const normalizedItems = rawDocs.map((doc) => normalizeSearchDoc(doc, safeGenre && safeGenre !== 'All' ? safeGenre : ''));
+  const items = safeMode === 'author' && safeQuery ? prioritizeAuthorMatches(normalizedItems, safeQuery) : normalizedItems;
   const totalItems = Number.isFinite(Number(data?.numFound)) ? Number(data.numFound) : items.length;
 
   return {
